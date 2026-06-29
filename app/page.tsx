@@ -7,6 +7,8 @@ import { useApp, useActivePlan } from '@/lib/store'
 import { format, parseISO, differenceInDays } from 'date-fns'
 import { Task, TaskTiming } from '@/lib/data'
 import ShabbosTimesCard from '@/components/ShabbosTimesCard'
+import WeeklyResetCard from '@/components/WeeklyResetCard'
+import { hasShabbosPassed, hasUpcomingActivePlan } from '@/lib/plans/weeklyReset'
 
 function CandleLightingCard({ candleTime, shabbosDate }: { candleTime: string; shabbosDate: string }) {
   const [countdown, setCountdown] = useState('')
@@ -91,6 +93,9 @@ export default function Dashboard() {
     )
   }
 
+  const shabbosPassed = hasShabbosPassed(plan, state.zmanimSettings)
+  const hasNextWeekPlan = hasUpcomingActivePlan(state.plans)
+
   const completedTasks = plan.tasks.filter(t => t.completed).length
   const totalTasks = plan.tasks.length
   const checkedGrocery = plan.groceryList.filter(g => g.checked).length
@@ -117,11 +122,18 @@ export default function Dashboard() {
         </p>
       </div>
 
+      {/* Post-Shabbos reset card */}
+      {shabbosPassed && !hasNextWeekPlan && (
+        <WeeklyResetCard lastPlan={plan} />
+      )}
+
       {/* Shabbos times + parsha */}
       <ShabbosTimesCard />
 
       {/* Plan candle lighting (plan-specific override) */}
-      <CandleLightingCard candleTime={plan.candleLightingTime} shabbosDate={plan.shabbosDate} />
+      {!shabbosPassed && (
+        <CandleLightingCard candleTime={plan.candleLightingTime} shabbosDate={plan.shabbosDate} />
+      )}
 
       {/* Stats row */}
       <div className="grid grid-cols-2 gap-3 mb-4">

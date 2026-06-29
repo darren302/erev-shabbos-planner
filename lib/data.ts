@@ -104,6 +104,8 @@ export interface Meal {
   kidCount: number
 }
 
+export type PlanStatus = 'draft' | 'active' | 'completed' | 'archived'
+
 export interface Plan {
   id: string
   shabbosDate: string
@@ -116,6 +118,8 @@ export interface Plan {
   tasks: Task[]
   template?: string
   notes?: string
+  status: PlanStatus
+  completedAt?: string
 }
 
 export interface LearnContent {
@@ -1281,6 +1285,7 @@ export function buildSamplePlan(): Plan {
     menuItems,
     groceryList,
     tasks,
+    status: 'active',
   }
 }
 
@@ -1329,5 +1334,6 @@ export function createNewPlan(shabbosDate: string, candleLightingTime: string, t
     menuItems,
     groceryList,
     tasks,
+    status: 'active',
   }
 }

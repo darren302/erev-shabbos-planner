@@ -2,12 +2,12 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Home, Calendar, BookOpen, Bookmark, Star } from 'lucide-react'
+import { Home, Calendar, BookOpen, LayoutTemplate, Star } from 'lucide-react'
 
 const navItems = [
   { href: '/', icon: Home, label: 'Home' },
   { href: '/create', icon: Calendar, label: 'Plan' },
-  { href: '/plans', icon: Bookmark, label: 'Saved' },
+  { href: '/templates', icon: LayoutTemplate, label: 'Templates' },
   { href: '/learn', icon: BookOpen, label: 'Learn' },
   { href: '/plus', icon: Star, label: 'Plus' },
 ]

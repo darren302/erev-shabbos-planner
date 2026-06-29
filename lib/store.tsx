@@ -18,12 +18,18 @@ import {
 } from './data'
 import { guessCategory } from './categorize'
 import { UserLocation, ZmanimSettings, DEFAULT_ZMANIM_SETTINGS } from './zmanim/zmanimSettings'
+import { PlanTemplate } from './templates/templateTypes'
+import { savePlanAsTemplate, } from './templates/savePlanAsTemplate'
+import { SaveTemplateOptions } from './templates/templateTypes'
+import { createPlanFromTemplate } from './templates/createPlanFromTemplate'
+import { duplicatePlanForNextWeek } from './plans/duplicatePlan'
 
 interface AppState {
   plans: Plan[]
   activePlanId: string | null
   userLocation: UserLocation | null
   zmanimSettings: ZmanimSettings
+  templates: PlanTemplate[]
 }
 
 type Action =
@@ -45,6 +51,12 @@ type Action =
   | { type: 'SET_LOCATION'; location: UserLocation }
   | { type: 'CLEAR_LOCATION' }
   | { type: 'UPDATE_ZMANIM_SETTINGS'; settings: Partial<ZmanimSettings> }
+  | { type: 'ARCHIVE_PLAN'; planId: string }
+  | { type: 'SAVE_TEMPLATE'; planId: string; options: SaveTemplateOptions }
+  | { type: 'DELETE_TEMPLATE'; templateId: string }
+  | { type: 'UPDATE_TEMPLATE'; template: PlanTemplate }
+  | { type: 'CREATE_PLAN_FROM_TEMPLATE'; templateId: string }
+  | { type: 'DUPLICATE_PLAN_FOR_NEXT_WEEK'; planId: string; includeGuests: boolean }
 
 function genId() {
   return Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2)
@@ -57,6 +69,7 @@ const initialState: AppState = {
   activePlanId: samplePlan.id,
   userLocation: null,
   zmanimSettings: DEFAULT_ZMANIM_SETTINGS,
+  templates: [],
 }
 
 function reducer(state: AppState, action: Action): AppState {
@@ -218,6 +231,46 @@ function reducer(state: AppState, action: Action): AppState {
       return { ...state, userLocation: null }
     case 'UPDATE_ZMANIM_SETTINGS':
       return { ...state, zmanimSettings: { ...state.zmanimSettings, ...action.settings } }
+    case 'ARCHIVE_PLAN':
+      return {
+        ...state,
+        plans: state.plans.map(p =>
+          p.id === action.planId
+            ? { ...p, status: 'completed', completedAt: new Date().toISOString() }
+            : p
+        ),
+      }
+    case 'SAVE_TEMPLATE': {
+      const src = state.plans.find(p => p.id === action.planId)
+      if (!src) return state
+      const template = savePlanAsTemplate(src, action.options)
+      return { ...state, templates: [template, ...state.templates] }
+    }
+    case 'DELETE_TEMPLATE':
+      return { ...state, templates: state.templates.filter(t => t.id !== action.templateId) }
+    case 'UPDATE_TEMPLATE':
+      return {
+        ...state,
+        templates: state.templates.map(t => t.id === action.template.id ? action.template : t),
+      }
+    case 'CREATE_PLAN_FROM_TEMPLATE': {
+      const tmpl = state.templates.find(t => t.id === action.templateId)
+      if (!tmpl) return state
+      const newPlan = createPlanFromTemplate(tmpl)
+      const updatedTemplate = { ...tmpl, lastUsedAt: new Date().toISOString() }
+      return {
+        ...state,
+        plans: [newPlan, ...state.plans],
+        activePlanId: newPlan.id,
+        templates: state.templates.map(t => t.id === tmpl.id ? updatedTemplate : t),
+      }
+    }
+    case 'DUPLICATE_PLAN_FOR_NEXT_WEEK': {
+      const src = state.plans.find(p => p.id === action.planId)
+      if (!src) return state
+      const newPlan = duplicatePlanForNextWeek(src, { includeGuests: action.includeGuests })
+      return { ...state, plans: [newPlan, ...state.plans], activePlanId: newPlan.id }
+    }
     default:
       return state
   }

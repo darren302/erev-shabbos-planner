@@ -1,6 +1,7 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import { MapPin, Search, X, Loader2 } from 'lucide-react'
 import { getBrowserLocation } from '@/lib/location/getBrowserLocation'
 import { reverseGeocode, geocodeQuery } from '@/lib/location/geocodeLocation'
@@ -12,6 +13,8 @@ type Props = {
 }
 
 export default function LocationPermissionPrompt({ onLocationSet, onDismiss }: Props) {
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => { setMounted(true) }, [])
   const [mode, setMode] = useState<'prompt' | 'search' | 'loading' | 'error'>('prompt')
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<UserLocation[]>([])
@@ -48,9 +51,9 @@ export default function LocationPermissionPrompt({ onLocationSet, onDismiss }: P
     }
   }
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-sm">
-      <div className="bg-white w-full max-w-md rounded-t-3xl p-6 pb-10 shadow-2xl animate-slide-up">
+  const modal = (
+    <div className="fixed inset-0 z-[9999] flex items-end justify-center bg-black/50 backdrop-blur-sm">
+      <div className="bg-white w-full max-w-md rounded-t-3xl p-6 pb-10 shadow-2xl">
         <div className="flex items-center justify-between mb-5">
           <div className="flex items-center gap-2">
             <div className="bg-gold-100 rounded-xl p-2">
@@ -141,4 +144,7 @@ export default function LocationPermissionPrompt({ onLocationSet, onDismiss }: P
       </div>
     </div>
   )
+
+  if (!mounted) return null
+  return createPortal(modal, document.body)
 }
