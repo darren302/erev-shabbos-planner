@@ -11,6 +11,7 @@ import {
   MealType,
   LEARN_CONTENT,
 } from '@/lib/data'
+import SuggestDishSheet from '@/components/SuggestDishSheet'
 import {
   Check,
   Plus,
@@ -54,6 +55,7 @@ export default function PlanDetail() {
   const [showAddTask, setShowAddTask] = useState(false)
   const [showAddGrocery, setShowAddGrocery] = useState(false)
   const [showAddMenu, setShowAddMenu] = useState(false)
+  const [showDishPicker, setShowDishPicker] = useState(false)
 
   const [newGuestName, setNewGuestName] = useState('')
   const [newGuestIsAdult, setNewGuestIsAdult] = useState(true)
@@ -178,12 +180,21 @@ export default function PlanDetail() {
   // ---- Tab: Menu ----
   const menuTab = (
     <div className="space-y-4">
-      <button
-        onClick={() => setShowAddMenu(!showAddMenu)}
-        className="w-full bg-gold-50 border border-gold-200 text-gold-600 font-semibold py-3 rounded-2xl text-sm flex items-center justify-center gap-2"
-      >
-        <Plus size={15} /> Add Dish
-      </button>
+      {/* Action buttons */}
+      <div className="flex gap-2">
+        <button
+          onClick={() => setShowDishPicker(true)}
+          className="flex-1 bg-charcoal-800 text-white font-semibold py-3 rounded-2xl text-sm flex items-center justify-center gap-2"
+        >
+          <span>✨</span> Browse Dishes
+        </button>
+        <button
+          onClick={() => setShowAddMenu(!showAddMenu)}
+          className="bg-gold-50 border border-gold-200 text-gold-600 font-semibold py-3 px-4 rounded-2xl text-sm flex items-center gap-1.5"
+        >
+          <Plus size={15} /> Custom
+        </button>
+      </div>
 
       {showAddMenu && (
         <div className="bg-white rounded-2xl border border-cream-200 p-4 space-y-3">
@@ -605,6 +616,14 @@ export default function PlanDetail() {
       <div className="flex-1 px-4 pb-6">
         {tabContent[activeTab]}
       </div>
+
+      {/* Dish picker sheet */}
+      {showDishPicker && (
+        <SuggestDishSheet
+          planId={plan.id}
+          onClose={() => setShowDishPicker(false)}
+        />
+      )}
     </div>
   )
 }

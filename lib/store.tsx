@@ -10,11 +10,13 @@ import {
   Task,
   TaskTiming,
   MealType,
+  SuggestedDish,
   buildSamplePlan,
   createNewPlan,
   MENU_TEMPLATES,
   DEFAULT_TASKS,
 } from './data'
+import { guessCategory } from './categorize'
 
 interface AppState {
   plans: Plan[]
@@ -32,6 +34,7 @@ type Action =
   | { type: 'ADD_GUEST'; planId: string; guest: Omit<Guest, 'id'> }
   | { type: 'REMOVE_GUEST'; planId: string; guestId: string }
   | { type: 'ADD_MENU_ITEM'; planId: string; item: { name: string; mealType: MealType } }
+  | { type: 'ADD_SUGGESTED_DISH'; planId: string; dish: SuggestedDish; mealType: MealType }
   | { type: 'REMOVE_MENU_ITEM'; planId: string; itemId: string }
   | { type: 'ADD_GROCERY_ITEM'; planId: string; item: { name: string; category: GroceryCategory; quantity?: string } }
   | { type: 'ADD_TASK'; planId: string; task: { title: string; timing: TaskTiming } }
@@ -123,6 +126,38 @@ function reducer(state: AppState, action: Action): AppState {
           p.id !== action.planId ? p : {
             ...p,
             menuItems: [...p.menuItems, newItem],
+          }
+        ),
+      }
+    }
+    case 'ADD_SUGGESTED_DISH': {
+      const { dish, mealType } = action
+      const ingredients = dish.ingredients.map(name => ({
+        id: genId(),
+        name,
+        category: guessCategory(name),
+        checked: false,
+      }))
+      const newItem: MenuItem = {
+        id: genId(),
+        name: dish.name,
+        mealType,
+        ingredients,
+      }
+      const newGroceryItems: GroceryItem[] = ingredients.map(ing => ({
+        id: genId(),
+        name: ing.name,
+        category: ing.category,
+        checked: false,
+        fromMenuItem: dish.name,
+      }))
+      return {
+        ...state,
+        plans: state.plans.map(p =>
+          p.id !== action.planId ? p : {
+            ...p,
+            menuItems: [...p.menuItems, newItem],
+            groceryList: [...p.groceryList, ...newGroceryItems],
           }
         ),
       }
