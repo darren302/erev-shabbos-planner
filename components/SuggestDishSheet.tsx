@@ -79,6 +79,18 @@ export default function SuggestDishSheet({ planId, onClose }: Props) {
     })
   }, [query, activeCategory, activeMealFit])
 
+  // Which categories have 0 dishes for the current meal filter (ignoring category selection)
+  const emptyCategoriesForMeal = useMemo(() => {
+    const empty = new Set<SuggestedDishCategory>()
+    for (const cat of ALL_CATEGORIES) {
+      const hasMatch = SUGGESTED_DISHES.some(
+        d => d.category === cat && (activeMealFit === 'All' || d.mealFit.includes(activeMealFit))
+      )
+      if (!hasMatch) empty.add(cat)
+    }
+    return empty
+  }, [activeMealFit])
+
   function getMealType(dish: SuggestedDish): MealType {
     if (mealTypeFor[dish.name]) return mealTypeFor[dish.name]
     // Default to first mealFit that maps to a known MealType
@@ -162,7 +174,17 @@ export default function SuggestDishSheet({ planId, onClose }: Props) {
             {(['All', ...MEAL_FITS] as const).map(fit => (
               <button
                 key={fit}
-                onClick={() => setActiveMealFit(fit as SuggestedMealFit | 'All')}
+                onClick={() => {
+                  const newFit = fit as SuggestedMealFit | 'All'
+                  setActiveMealFit(newFit)
+                  // If current category would be empty with this meal filter, reset it
+                  if (activeCategory !== 'All' && newFit !== 'All') {
+                    const stillHasMatches = SUGGESTED_DISHES.some(
+                      d => d.category === activeCategory && d.mealFit.includes(newFit as SuggestedMealFit)
+                    )
+                    if (!stillHasMatches) setActiveCategory('All')
+                  }
+                }}
                 className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
                   activeMealFit === fit
                     ? 'bg-gold-400 text-white'
@@ -178,27 +200,50 @@ export default function SuggestDishSheet({ planId, onClose }: Props) {
         {/* Category filter */}
         <div className="overflow-x-auto no-scrollbar px-4 mb-3">
           <div className="flex gap-2 w-max">
-            {(['All', ...ALL_CATEGORIES] as const).map(cat => (
-              <button
-                key={cat}
-                onClick={() => setActiveCategory(cat as SuggestedDishCategory | 'All')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
-                  activeCategory === cat
-                    ? 'bg-charcoal-800 text-white'
-                    : 'bg-white text-charcoal-700/60 border border-cream-200'
-                }`}
-              >
-                {cat !== 'All' ? `${CATEGORY_EMOJI[cat as SuggestedDishCategory]} ${cat}` : 'All'}
-              </button>
-            ))}
+            {(['All', ...ALL_CATEGORIES] as const).map(cat => {
+              const isDisabled = cat !== 'All' && emptyCategoriesForMeal.has(cat as SuggestedDishCategory)
+              const isActive = activeCategory === cat
+              return (
+                <button
+                  key={cat}
+                  disabled={isDisabled}
+                  onClick={() => {
+                    if (!isDisabled) setActiveCategory(cat as SuggestedDishCategory | 'All')
+                  }}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
+                    isDisabled
+                      ? 'bg-white text-charcoal-700/25 border border-cream-200 cursor-not-allowed line-through'
+                      : isActive
+                        ? 'bg-charcoal-800 text-white'
+                        : 'bg-white text-charcoal-700/60 border border-cream-200'
+                  }`}
+                >
+                  {cat !== 'All' ? `${CATEGORY_EMOJI[cat as SuggestedDishCategory]} ${cat}` : 'All'}
+                </button>
+              )
+            })}
           </div>
         </div>
 
         {/* Dish list */}
         <div className="flex-1 overflow-y-auto px-4 pb-8 space-y-5">
           {filtered.length === 0 && (
-            <div className="text-center py-10 text-charcoal-700/40 text-sm">
-              No dishes match your filters.
+            <div className="flex flex-col items-center py-12 text-center gap-3">
+              <div className="text-3xl">🔍</div>
+              <p className="text-sm font-semibold text-charcoal-800">No dishes match these filters</p>
+              <p className="text-xs text-charcoal-700/50 leading-relaxed max-w-[220px]">
+                {activeCategory !== 'All' && activeMealFit !== 'All'
+                  ? `There are no ${activeCategory} dishes for ${activeMealFit}. Try a different category or meal.`
+                  : query
+                    ? `No dishes found for "${query}". Try a different search.`
+                    : 'Try changing your filters.'}
+              </p>
+              <button
+                onClick={() => { setActiveCategory('All'); setActiveMealFit('All'); setQuery('') }}
+                className="mt-1 bg-gold-400 text-white font-semibold px-5 py-2 rounded-xl text-xs"
+              >
+                Clear all filters
+              </button>
             </div>
           )}
 
