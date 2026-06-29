@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import './globals.css'
 import { AppProvider } from '@/lib/store'
 import Navigation from '@/components/Navigation'
+import ShabbosGuard from '@/components/ShabbosGuard'
 
 export const metadata: Metadata = {
   title: 'Erev — From chaos to candle lighting.',
@@ -22,10 +23,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="bg-cream-100 min-h-screen font-sans">
         <AppProvider>
-          <div className="max-w-md mx-auto min-h-screen flex flex-col bg-cream-100 relative">
-            <main className="flex-1 pb-24">{children}</main>
-            <Navigation />
-          </div>
+          <ShabbosGuard>
+            <div className="max-w-md mx-auto min-h-screen flex flex-col bg-cream-100 relative">
+              <main className="flex-1 pb-24">{children}</main>
+              <Navigation />
+            </div>
+          </ShabbosGuard>
         </AppProvider>
       </body>
     </html>

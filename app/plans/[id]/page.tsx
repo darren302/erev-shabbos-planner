@@ -12,6 +12,8 @@ import {
   LEARN_CONTENT,
 } from '@/lib/data'
 import SuggestDishSheet from '@/components/SuggestDishSheet'
+import SaveTemplateModal from '@/components/SaveTemplateModal'
+import SavedPeopleSheet from '@/components/SavedPeopleSheet'
 import {
   Check,
   Plus,
@@ -52,10 +54,15 @@ export default function PlanDetail() {
 
   const [activeTab, setActiveTab] = useState<Tab>('overview')
   const [showAddGuest, setShowAddGuest] = useState(false)
+  const [showSavedPeople, setShowSavedPeople] = useState(false)
   const [showAddTask, setShowAddTask] = useState(false)
   const [showAddGrocery, setShowAddGrocery] = useState(false)
   const [showAddMenu, setShowAddMenu] = useState(false)
   const [showDishPicker, setShowDishPicker] = useState(false)
+  const [showSaveTemplate, setShowSaveTemplate] = useState(false)
+  const [showResetConfirm, setShowResetConfirm] = useState(false)
+  const [resetClearGuests, setResetClearGuests] = useState(true)
+  const [resetClearMenu, setResetClearMenu] = useState(false)
 
   const [newGuestName, setNewGuestName] = useState('')
   const [newGuestIsAdult, setNewGuestIsAdult] = useState(true)
@@ -168,12 +175,28 @@ export default function PlanDetail() {
         </div>
       )}
 
-      {plan.template && (
-        <div className="bg-white rounded-2xl border border-cream-200 p-4">
+      <div className="bg-white rounded-2xl border border-cream-200 p-4 flex items-center justify-between gap-3">
+        <div className="min-w-0">
           <p className="text-xs text-charcoal-700/50">Template</p>
-          <p className="font-semibold text-charcoal-800 text-sm mt-0.5">{plan.template}</p>
+          <p className="font-semibold text-charcoal-800 text-sm mt-0.5 truncate">
+            {plan.template ?? 'Custom plan'}
+          </p>
         </div>
-      )}
+        <button
+          onClick={() => setShowSaveTemplate(true)}
+          className="shrink-0 text-xs font-semibold text-gold-500 border border-gold-300 rounded-xl px-3 py-1.5 active:scale-95 transition-all"
+        >
+          Save as Template
+        </button>
+      </div>
+
+      {/* Reset week */}
+      <button
+        onClick={() => setShowResetConfirm(true)}
+        className="w-full text-xs text-charcoal-700/40 py-2 active:text-charcoal-700/60 transition-colors"
+      >
+        Reset this week's plan
+      </button>
     </div>
   )
 
@@ -439,14 +462,32 @@ export default function PlanDetail() {
   )
 
   // ---- Tab: Guests ----
+  const existingGuestNames = new Set(plan.guests.map(g => g.name.toLowerCase()))
+
   const guestsTab = (
     <div className="space-y-4">
-      <button
-        onClick={() => setShowAddGuest(!showAddGuest)}
-        className="w-full bg-gold-50 border border-gold-200 text-gold-600 font-semibold py-3 rounded-2xl text-sm flex items-center justify-center gap-2"
-      >
-        <Plus size={15} /> Add Guest
-      </button>
+      <div className="flex gap-2">
+        <button
+          onClick={() => setShowSavedPeople(true)}
+          className="flex-1 bg-cream-100 border border-cream-200 text-charcoal-700 font-medium py-3 rounded-2xl text-sm flex items-center justify-center gap-2"
+        >
+          <Users size={15} /> From saved
+        </button>
+        <button
+          onClick={() => setShowAddGuest(!showAddGuest)}
+          className="flex-1 bg-gold-50 border border-gold-200 text-gold-600 font-semibold py-3 rounded-2xl text-sm flex items-center justify-center gap-2"
+        >
+          <Plus size={15} /> Add manually
+        </button>
+      </div>
+
+      {showSavedPeople && (
+        <SavedPeopleSheet
+          planId={plan.id}
+          existingGuestNames={existingGuestNames}
+          onDismiss={() => setShowSavedPeople(false)}
+        />
+      )}
 
       {showAddGuest && (
         <div className="bg-white rounded-2xl border border-cream-200 p-4 space-y-3">
@@ -623,6 +664,63 @@ export default function PlanDetail() {
           planId={plan.id}
           onClose={() => setShowDishPicker(false)}
         />
+      )}
+
+      {showSaveTemplate && (
+        <SaveTemplateModal
+          plan={plan}
+          onSaved={() => setShowSaveTemplate(false)}
+          onDismiss={() => setShowSaveTemplate(false)}
+        />
+      )}
+
+      {showResetConfirm && (
+        <div className="fixed inset-0 z-[9999] flex items-end justify-center bg-black/50">
+          <div className="bg-white w-full max-w-md rounded-t-3xl p-6 space-y-4">
+            <h3 className="text-base font-bold text-charcoal-800">Reset this week's plan?</h3>
+            <p className="text-sm text-charcoal-700/50 leading-relaxed">
+              All tasks and grocery items will be unchecked and the plan will be ready for a fresh week.
+            </p>
+            {/* Options */}
+            <div className="space-y-2">
+              <label className="flex items-center gap-3 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={resetClearGuests}
+                  onChange={e => setResetClearGuests(e.target.checked)}
+                  className="w-4 h-4 accent-[#C9A84C]"
+                />
+                <span className="text-sm text-charcoal-800">Clear guest list</span>
+              </label>
+              <label className="flex items-center gap-3 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={resetClearMenu}
+                  onChange={e => setResetClearMenu(e.target.checked)}
+                  className="w-4 h-4 accent-[#C9A84C]"
+                />
+                <span className="text-sm text-charcoal-800">Clear menu items</span>
+              </label>
+            </div>
+            <div className="flex gap-2 pt-1">
+              <button
+                onClick={() => setShowResetConfirm(false)}
+                className="flex-1 border border-cream-200 text-charcoal-700/60 font-medium py-3 rounded-2xl text-sm"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => {
+                  dispatch({ type: 'RESET_PLAN', planId: plan.id, clearGuests: resetClearGuests, clearMenu: resetClearMenu })
+                  setShowResetConfirm(false)
+                }}
+                className="flex-1 bg-charcoal-800 text-white font-semibold py-3 rounded-2xl text-sm"
+              >
+                Reset Plan
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   )

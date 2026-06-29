@@ -11,6 +11,7 @@ import {
   TaskTiming,
   MealType,
   SuggestedDish,
+  SavedPerson,
   buildSamplePlan,
   createNewPlan,
   MENU_TEMPLATES,
@@ -23,6 +24,8 @@ import { savePlanAsTemplate, } from './templates/savePlanAsTemplate'
 import { SaveTemplateOptions } from './templates/templateTypes'
 import { createPlanFromTemplate } from './templates/createPlanFromTemplate'
 import { duplicatePlanForNextWeek } from './plans/duplicatePlan'
+import { LearningPreference } from '@/lib/learning/learningTypes'
+import { DEFAULT_LEARNING_PREFERENCES } from '@/lib/learning/trustedSources'
 
 interface AppState {
   plans: Plan[]
@@ -30,10 +33,13 @@ interface AppState {
   userLocation: UserLocation | null
   zmanimSettings: ZmanimSettings
   templates: PlanTemplate[]
+  learningPreferences: LearningPreference
+  savedLearningIds: string[]
+  savedPeople: SavedPerson[]
 }
 
 type Action =
-  | { type: 'CREATE_PLAN'; shabbosDate: string; candleLightingTime: string; template?: string }
+  | { type: 'CREATE_PLAN'; shabbosDate: string; candleLightingTime: string; templateIds?: string[] }
   | { type: 'SET_ACTIVE_PLAN'; id: string }
   | { type: 'DUPLICATE_PLAN'; id: string }
   | { type: 'DELETE_PLAN'; id: string }
@@ -57,6 +63,13 @@ type Action =
   | { type: 'UPDATE_TEMPLATE'; template: PlanTemplate }
   | { type: 'CREATE_PLAN_FROM_TEMPLATE'; templateId: string }
   | { type: 'DUPLICATE_PLAN_FOR_NEXT_WEEK'; planId: string; includeGuests: boolean }
+  | { type: 'UPDATE_LEARNING_PREFERENCES'; preferences: Partial<LearningPreference> }
+  | { type: 'TOGGLE_SAVED_LEARNING'; id: string }
+  | { type: 'RESET_PLAN'; planId: string; clearGuests: boolean; clearMenu: boolean }
+  | { type: 'ADD_SAVED_PERSON'; person: Omit<SavedPerson, 'id'> }
+  | { type: 'UPDATE_SAVED_PERSON'; person: SavedPerson }
+  | { type: 'DELETE_SAVED_PERSON'; personId: string }
+  | { type: 'ADD_GUESTS_FROM_SAVED'; planId: string; personIds: string[] }
 
 function genId() {
   return Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2)
@@ -70,12 +83,15 @@ const initialState: AppState = {
   userLocation: null,
   zmanimSettings: DEFAULT_ZMANIM_SETTINGS,
   templates: [],
+  learningPreferences: DEFAULT_LEARNING_PREFERENCES,
+  savedLearningIds: [],
+  savedPeople: [],
 }
 
 function reducer(state: AppState, action: Action): AppState {
   switch (action.type) {
     case 'CREATE_PLAN': {
-      const plan = createNewPlan(action.shabbosDate, action.candleLightingTime, action.template)
+      const plan = createNewPlan(action.shabbosDate, action.candleLightingTime, action.templateIds)
       return { ...state, plans: [plan, ...state.plans], activePlanId: plan.id }
     }
     case 'SET_ACTIVE_PLAN':
@@ -270,6 +286,56 @@ function reducer(state: AppState, action: Action): AppState {
       if (!src) return state
       const newPlan = duplicatePlanForNextWeek(src, { includeGuests: action.includeGuests })
       return { ...state, plans: [newPlan, ...state.plans], activePlanId: newPlan.id }
+    }
+    case 'UPDATE_LEARNING_PREFERENCES':
+      return {
+        ...state,
+        learningPreferences: {
+          ...state.learningPreferences,
+          ...action.preferences,
+          updatedAt: new Date().toISOString(),
+        },
+      }
+    case 'TOGGLE_SAVED_LEARNING': {
+      const saved = state.savedLearningIds.includes(action.id)
+        ? state.savedLearningIds.filter(id => id !== action.id)
+        : [...state.savedLearningIds, action.id]
+      return { ...state, savedLearningIds: saved }
+    }
+    case 'RESET_PLAN': {
+      return {
+        ...state,
+        plans: state.plans.map(p => {
+          if (p.id !== action.planId) return p
+          return {
+            ...p,
+            guests: action.clearGuests ? [] : p.guests,
+            menuItems: action.clearMenu ? [] : p.menuItems,
+            tasks: p.tasks.map(t => ({ ...t, completed: false })),
+            groceryList: p.groceryList.map(g => ({ ...g, checked: false })),
+          }
+        }),
+      }
+    }
+    case 'ADD_SAVED_PERSON':
+      return { ...state, savedPeople: [...state.savedPeople, { ...action.person, id: genId() }] }
+    case 'UPDATE_SAVED_PERSON':
+      return { ...state, savedPeople: state.savedPeople.map(p => p.id === action.person.id ? action.person : p) }
+    case 'DELETE_SAVED_PERSON':
+      return { ...state, savedPeople: state.savedPeople.filter(p => p.id !== action.personId) }
+    case 'ADD_GUESTS_FROM_SAVED': {
+      const plan = state.plans.find(p => p.id === action.planId)
+      if (!plan) return state
+      const existingNames = new Set(plan.guests.map(g => g.name.toLowerCase()))
+      const toAdd = state.savedPeople
+        .filter(p => action.personIds.includes(p.id) && !existingNames.has(p.name.toLowerCase()))
+        .map(p => ({ id: genId(), name: p.name, isAdult: p.isAdult, dietaryNotes: p.dietaryNotes }))
+      return {
+        ...state,
+        plans: state.plans.map(p =>
+          p.id === action.planId ? { ...p, guests: [...p.guests, ...toAdd] } : p
+        ),
+      }
     }
     default:
       return state

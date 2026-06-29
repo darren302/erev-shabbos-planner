@@ -74,6 +74,9 @@ export default function Dashboard() {
   const { state, dispatch } = useApp()
   const plan = useActivePlan()
   const router = useRouter()
+  const [showReset, setShowReset] = useState(false)
+  const [resetClearGuests, setResetClearGuests] = useState(true)
+  const [resetClearMenu, setResetClearMenu] = useState(false)
 
   if (!plan) {
     return (
@@ -95,6 +98,13 @@ export default function Dashboard() {
 
   const shabbosPassed = hasShabbosPassed(plan, state.zmanimSettings)
   const hasNextWeekPlan = hasUpcomingActivePlan(state.plans)
+
+  // Auto-archive the completed plan once once Shabbos has passed
+  useEffect(() => {
+    if (shabbosPassed && plan.status === 'active') {
+      dispatch({ type: 'ARCHIVE_PLAN', planId: plan.id })
+    }
+  }, [shabbosPassed, plan.id, plan.status, dispatch])
 
   const completedTasks = plan.tasks.filter(t => t.completed).length
   const totalTasks = plan.tasks.length
@@ -242,6 +252,63 @@ export default function Dashboard() {
           <Plus size={18} />
         </button>
       </div>
+
+      {/* Reset link */}
+      <button
+        onClick={() => setShowReset(true)}
+        className="w-full text-center text-xs text-charcoal-700/30 pt-4 pb-1 active:text-charcoal-700/50 transition-colors"
+      >
+        Reset this week's plan
+      </button>
+
+      {/* Reset confirmation sheet */}
+      {showReset && (
+        <div className="fixed inset-0 z-[9999] flex items-end justify-center bg-black/50">
+          <div className="bg-white w-full max-w-md rounded-t-3xl p-6 space-y-4">
+            <h3 className="text-base font-bold text-charcoal-800">Reset this week?</h3>
+            <p className="text-sm text-charcoal-700/50 leading-relaxed">
+              All tasks and grocery items will be unchecked. Your plan dates and candle lighting time stay the same.
+            </p>
+            <div className="space-y-2">
+              <label className="flex items-center gap-3 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={resetClearGuests}
+                  onChange={e => setResetClearGuests(e.target.checked)}
+                  className="w-4 h-4 accent-[#C9A84C]"
+                />
+                <span className="text-sm text-charcoal-800">Clear guest list</span>
+              </label>
+              <label className="flex items-center gap-3 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={resetClearMenu}
+                  onChange={e => setResetClearMenu(e.target.checked)}
+                  className="w-4 h-4 accent-[#C9A84C]"
+                />
+                <span className="text-sm text-charcoal-800">Clear menu</span>
+              </label>
+            </div>
+            <div className="flex gap-2 pt-1">
+              <button
+                onClick={() => setShowReset(false)}
+                className="flex-1 border border-cream-200 text-charcoal-700/60 font-medium py-3 rounded-2xl text-sm"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => {
+                  dispatch({ type: 'RESET_PLAN', planId: plan.id, clearGuests: resetClearGuests, clearMenu: resetClearMenu })
+                  setShowReset(false)
+                }}
+                className="flex-1 bg-charcoal-800 text-white font-semibold py-3 rounded-2xl text-sm"
+              >
+                Reset Plan
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

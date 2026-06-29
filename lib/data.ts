@@ -89,6 +89,26 @@ export interface Guest {
   dietaryNotes?: string
 }
 
+export type PersonGroup = 'Family' | 'Friends'
+
+export const FAMILY_ROLES = [
+  'Father', 'Mother', 'Son', 'Daughter', 'Grandparent',
+  'Sibling', 'Uncle/Aunt', 'Cousin', 'In-Law', 'Other',
+] as const
+
+export const FRIEND_ROLES = [
+  'Friend', 'Neighbor', 'Colleague', 'Classmate', 'Other',
+] as const
+
+export interface SavedPerson {
+  id: string
+  name: string
+  group: PersonGroup
+  role: string
+  isAdult: boolean
+  dietaryNotes?: string
+}
+
 export interface Task {
   id: string
   title: string
@@ -1220,6 +1240,536 @@ export const SUGGESTED_DISHES: SuggestedDish[] = [
   },
 ]
 
+// ─── Extended plan templates ───────────────────────────────────────────────
+
+export type TemplateCategory = 'weekly' | 'hosting' | 'simcha' | 'special'
+
+export type PlanTemplateItem = {
+  id: string
+  name: string
+  subtitle: string
+  category: TemplateCategory
+  description: string
+  meals: { name: MealType | 'Simcha'; label: string; notes?: string }[]
+  menuItems: { meal: string; category: string; name: string; notes?: string }[]
+  tasks: { timingGroup: TaskTiming; name: string }[]
+  groceryItems: { category: GroceryCategory; name: string; quantity?: string }[]
+  hostingNotes?: string[]
+}
+
+export const TEMPLATE_GROUPS: { id: TemplateCategory; label: string }[] = [
+  { id: 'weekly', label: 'Weekly Shabbos' },
+  { id: 'hosting', label: 'Hosting' },
+  { id: 'simcha', label: 'Simchas' },
+  { id: 'special', label: 'Special Meals' },
+]
+
+export const PLAN_TEMPLATES: PlanTemplateItem[] = [
+  {
+    id: 'start_scratch',
+    name: 'Start from Scratch',
+    subtitle: 'Build your own menu',
+    category: 'weekly',
+    description: 'A blank Shabbos plan with no preset menu.',
+    meals: [],
+    menuItems: [],
+    tasks: [],
+    groceryItems: [],
+  },
+  {
+    id: 'simple_shabbos',
+    name: 'Simple Shabbos',
+    subtitle: 'Roast chicken, soup, kugel, challah. Easy and classic.',
+    category: 'weekly',
+    description: 'A basic, reliable Shabbos menu for family or a small meal.',
+    meals: [
+      { name: 'Friday Night', label: 'Friday Night' },
+      { name: 'Shabbos Lunch', label: 'Shabbos Lunch' },
+    ],
+    menuItems: [
+      { meal: 'Friday Night', category: 'Challah', name: 'Challah' },
+      { meal: 'Friday Night', category: 'Soup', name: 'Chicken Soup' },
+      { meal: 'Friday Night', category: 'Main', name: 'Roast Chicken' },
+      { meal: 'Friday Night', category: 'Side', name: 'Potato Kugel' },
+      { meal: 'Friday Night', category: 'Salad', name: 'Green Salad' },
+      { meal: 'Friday Night', category: 'Dessert', name: 'Brownies' },
+      { meal: 'Shabbos Lunch', category: 'Main', name: 'Cholent' },
+      { meal: 'Shabbos Lunch', category: 'Side', name: 'Kugel' },
+      { meal: 'Shabbos Lunch', category: 'Salad', name: 'Israeli Salad' },
+    ],
+    tasks: [
+      { timingGroup: 'Early Week', name: 'Choose menu' },
+      { timingGroup: 'Early Week', name: 'Make grocery list' },
+      { timingGroup: 'Wednesday', name: 'Defrost chicken' },
+      { timingGroup: 'Thursday', name: 'Make soup and kugel' },
+      { timingGroup: 'Friday Morning', name: 'Cook chicken' },
+      { timingGroup: 'Last Hour', name: 'Set timers, hot plate, urn, and candles' },
+    ],
+    groceryItems: [
+      { category: 'Bakery', name: 'Challah' },
+      { category: 'Meat/Chicken', name: 'Chicken' },
+      { category: 'Produce', name: 'Potatoes' },
+      { category: 'Produce', name: 'Lettuce' },
+      { category: 'Dry Goods', name: 'Brownie mix' },
+    ],
+  },
+  {
+    id: 'standard_shabbos',
+    name: 'Standard Shabbos',
+    subtitle: 'Gefilte fish, brisket, salads, cholent. The full spread.',
+    category: 'weekly',
+    description: 'A fuller classic Shabbos menu with dips, fish, soup, mains, kugels, salads, and dessert.',
+    meals: [
+      { name: 'Friday Night', label: 'Friday Night' },
+      { name: 'Shabbos Lunch', label: 'Shabbos Lunch' },
+    ],
+    menuItems: [
+      { meal: 'Friday Night', category: 'Dips', name: 'Techina' },
+      { meal: 'Friday Night', category: 'Dips', name: 'Matbucha' },
+      { meal: 'Friday Night', category: 'Fish/Appetizer', name: 'Gefilte Fish' },
+      { meal: 'Friday Night', category: 'Soup', name: 'Chicken Soup with Kneidelach' },
+      { meal: 'Friday Night', category: 'Main', name: 'Roast Chicken' },
+      { meal: 'Friday Night', category: 'Side', name: 'Potato Kugel' },
+      { meal: 'Friday Night', category: 'Side', name: 'Roasted Vegetables' },
+      { meal: 'Friday Night', category: 'Salad', name: 'Cucumber Salad' },
+      { meal: 'Friday Night', category: 'Dessert', name: 'Chocolate Cake' },
+      { meal: 'Shabbos Lunch', category: 'Main', name: 'Cholent' },
+      { meal: 'Shabbos Lunch', category: 'Main', name: 'Deli Roll' },
+      { meal: 'Shabbos Lunch', category: 'Side', name: 'Yerushalmi Kugel' },
+      { meal: 'Shabbos Lunch', category: 'Salad', name: 'Israeli Salad' },
+      { meal: 'Shabbos Lunch', category: 'Dessert', name: 'Cookies' },
+    ],
+    tasks: [
+      { timingGroup: 'Early Week', name: 'Confirm guest count' },
+      { timingGroup: 'Early Week', name: 'Choose menu' },
+      { timingGroup: 'Wednesday', name: 'Shop for groceries' },
+      { timingGroup: 'Wednesday', name: 'Defrost chicken/meat' },
+      { timingGroup: 'Thursday', name: 'Make soup, kugel, dips, and dessert' },
+      { timingGroup: 'Friday Morning', name: 'Cook mains and prepare salads' },
+      { timingGroup: 'Friday Morning', name: 'Set table' },
+      { timingGroup: 'Last Hour', name: 'Final Shabbos setup' },
+    ],
+    groceryItems: [
+      { category: 'Bakery', name: 'Challah' },
+      { category: 'Fish', name: 'Gefilte fish' },
+      { category: 'Meat/Chicken', name: 'Chicken' },
+      { category: 'Meat/Chicken', name: 'Cholent meat' },
+      { category: 'Dry Goods', name: 'Beans and barley' },
+      { category: 'Produce', name: 'Potatoes' },
+      { category: 'Produce', name: 'Cucumbers and tomatoes' },
+      { category: 'Drinks', name: 'Grape juice' },
+    ],
+  },
+  {
+    id: 'last_minute_shabbos',
+    name: 'Last-Minute Shabbos',
+    subtitle: 'Rotisserie chicken, deli, store-bought. Ready fast.',
+    category: 'weekly',
+    description: 'A low-stress Shabbos plan when there is limited prep time.',
+    meals: [
+      { name: 'Friday Night', label: 'Friday Night' },
+      { name: 'Shabbos Lunch', label: 'Shabbos Lunch' },
+    ],
+    menuItems: [
+      { meal: 'Friday Night', category: 'Challah', name: 'Challah' },
+      { meal: 'Friday Night', category: 'Dips', name: 'Store-Bought Dips' },
+      { meal: 'Friday Night', category: 'Main', name: 'Rotisserie Chicken' },
+      { meal: 'Friday Night', category: 'Side', name: 'Rice or Potatoes' },
+      { meal: 'Friday Night', category: 'Salad', name: 'Bagged Salad' },
+      { meal: 'Friday Night', category: 'Dessert', name: 'Store-Bought Dessert' },
+      { meal: 'Shabbos Lunch', category: 'Main', name: 'Deli or Tuna' },
+      { meal: 'Shabbos Lunch', category: 'Side', name: 'Simple Cholent or Kugel' },
+      { meal: 'Shabbos Lunch', category: 'Salad', name: 'Pickles and Israeli Salad' },
+    ],
+    tasks: [
+      { timingGroup: 'Friday Morning', name: 'Buy challah, dips, salad, and dessert' },
+      { timingGroup: 'Friday Morning', name: 'Prepare simple main and side' },
+      { timingGroup: 'Last Hour', name: 'Set hot plate, urn, timers, and candles' },
+    ],
+    groceryItems: [
+      { category: 'Bakery', name: 'Challah' },
+      { category: 'Meat/Chicken', name: 'Rotisserie chicken' },
+      { category: 'Produce', name: 'Bagged salad' },
+    ],
+  },
+  {
+    id: 'working_friday',
+    name: 'Working Friday',
+    subtitle: 'Make-ahead dishes and a lower-stress prep schedule.',
+    category: 'weekly',
+    description: 'Designed for people who have limited time on Friday and need to prep earlier.',
+    meals: [
+      { name: 'Friday Night', label: 'Friday Night' },
+      { name: 'Shabbos Lunch', label: 'Shabbos Lunch' },
+    ],
+    menuItems: [
+      { meal: 'Friday Night', category: 'Soup', name: 'Make-Ahead Chicken Soup' },
+      { meal: 'Friday Night', category: 'Main', name: 'Apricot Chicken' },
+      { meal: 'Friday Night', category: 'Side', name: 'Potato Kugel' },
+      { meal: 'Friday Night', category: 'Salad', name: 'Cucumber Salad' },
+      { meal: 'Friday Night', category: 'Dessert', name: 'Brownies' },
+      { meal: 'Shabbos Lunch', category: 'Main', name: 'Cholent' },
+      { meal: 'Shabbos Lunch', category: 'Main', name: 'Deli Roll' },
+      { meal: 'Shabbos Lunch', category: 'Salad', name: 'Cabbage Salad' },
+    ],
+    tasks: [
+      { timingGroup: 'Early Week', name: 'Choose menu by Tuesday' },
+      { timingGroup: 'Wednesday', name: 'Shop and defrost chicken/meat' },
+      { timingGroup: 'Thursday', name: 'Make soup, kugel, dessert, and salads' },
+      { timingGroup: 'Thursday', name: 'Set table if possible' },
+      { timingGroup: 'Friday Morning', name: 'Cook main dishes early' },
+      { timingGroup: 'Last Hour', name: 'Final setup only: hot plate, urn, timers, candles' },
+    ],
+    groceryItems: [
+      { category: 'Meat/Chicken', name: 'Chicken' },
+      { category: 'Meat/Chicken', name: 'Cholent meat' },
+      { category: 'Produce', name: 'Potatoes' },
+      { category: 'Dry Goods', name: 'Beans and barley' },
+      { category: 'Paper Goods', name: 'Foil pans' },
+    ],
+  },
+  {
+    id: 'kids_friendly_shabbos',
+    name: 'Kids-Friendly Shabbos',
+    subtitle: 'Simple foods kids actually eat.',
+    category: 'weekly',
+    description: 'A kid-friendly Shabbos plan with simple mains, familiar sides, and easy snacks.',
+    meals: [
+      { name: 'Friday Night', label: 'Friday Night' },
+      { name: 'Shabbos Lunch', label: 'Shabbos Lunch' },
+    ],
+    menuItems: [
+      { meal: 'Friday Night', category: 'Main', name: 'Chicken Nuggets' },
+      { meal: 'Friday Night', category: 'Main', name: 'Simple Roast Chicken' },
+      { meal: 'Friday Night', category: 'Side', name: 'Pasta Side' },
+      { meal: 'Friday Night', category: 'Side', name: 'Sweet Noodle Kugel' },
+      { meal: 'Friday Night', category: 'Dessert', name: 'Chocolate Chip Cookies' },
+      { meal: 'Shabbos Lunch', category: 'Main', name: 'Mini Meatballs' },
+      { meal: 'Shabbos Lunch', category: 'Side', name: 'Potato Kugel' },
+      { meal: 'Shabbos Lunch', category: 'Salad', name: 'Pickles, Crackers, and Fruit' },
+    ],
+    tasks: [
+      { timingGroup: 'Early Week', name: 'Plan kid-friendly snacks and drinks' },
+      { timingGroup: 'Wednesday', name: 'Buy snacks, grape juice, and easy sides' },
+      { timingGroup: 'Thursday', name: 'Make cookies or simple dessert' },
+      { timingGroup: 'Friday Morning', name: 'Prepare nuggets, pasta, and kid foods' },
+      { timingGroup: 'Last Hour', name: 'Set aside snacks and kid cups' },
+    ],
+    groceryItems: [
+      { category: 'Meat/Chicken', name: 'Chicken cutlets or nuggets' },
+      { category: 'Dry Goods', name: 'Pasta' },
+      { category: 'Refrigerated', name: 'Eggs' },
+      { category: 'Produce', name: 'Fruit' },
+      { category: 'Drinks', name: 'Juice boxes or grape juice' },
+    ],
+  },
+  // Hosting
+  {
+    id: 'hosting_friday_night',
+    name: 'Hosting Guests — Friday Night',
+    subtitle: 'A fuller Friday night meal for company.',
+    category: 'hosting',
+    description: 'A polished Friday night hosting menu with dips, fish, soup, mains, sides, salads, and dessert.',
+    meals: [
+      { name: 'Friday Night', label: 'Friday Night', notes: 'Built for hosting guests' },
+    ],
+    menuItems: [
+      { meal: 'Friday Night', category: 'Dips', name: 'Techina' },
+      { meal: 'Friday Night', category: 'Dips', name: 'Matbucha' },
+      { meal: 'Friday Night', category: 'Dips', name: 'Eggplant Dip' },
+      { meal: 'Friday Night', category: 'Fish/Appetizer', name: 'Honey Mustard Salmon' },
+      { meal: 'Friday Night', category: 'Soup', name: 'Chicken Soup with Kneidelach' },
+      { meal: 'Friday Night', category: 'Main', name: 'Honey Garlic Chicken' },
+      { meal: 'Friday Night', category: 'Main', name: 'Brisket' },
+      { meal: 'Friday Night', category: 'Side', name: 'Potato Kugel' },
+      { meal: 'Friday Night', category: 'Side', name: 'Roasted Vegetables' },
+      { meal: 'Friday Night', category: 'Salad', name: 'Israeli Salad' },
+      { meal: 'Friday Night', category: 'Salad', name: 'Purple Cabbage Salad' },
+      { meal: 'Friday Night', category: 'Dessert', name: 'Chocolate Mousse Cups' },
+    ],
+    tasks: [
+      { timingGroup: 'Early Week', name: 'Confirm guest count and dietary needs' },
+      { timingGroup: 'Early Week', name: 'Plan seating and serving pieces' },
+      { timingGroup: 'Wednesday', name: 'Shop for groceries and paper goods' },
+      { timingGroup: 'Thursday', name: 'Make dips, soup, kugel, and dessert' },
+      { timingGroup: 'Friday Morning', name: 'Cook mains and prepare salads' },
+      { timingGroup: 'Friday Morning', name: 'Set table and prepare guest bathroom' },
+      { timingGroup: 'Last Hour', name: 'Warm food and finish final setup' },
+    ],
+    groceryItems: [
+      { category: 'Bakery', name: 'Extra challah' },
+      { category: 'Meat/Chicken', name: 'Chicken' },
+      { category: 'Meat/Chicken', name: 'Brisket' },
+      { category: 'Fish', name: 'Salmon' },
+      { category: 'Produce', name: 'Salad vegetables' },
+      { category: 'Paper Goods', name: 'Napkins' },
+      { category: 'Drinks', name: 'Grape juice and drinks' },
+    ],
+    hostingNotes: [
+      'Ask about allergies before finalizing the menu.',
+      'Set out serving pieces before Shabbos.',
+      'Prepare extra drinks and kid-friendly snacks.',
+    ],
+  },
+  {
+    id: 'big_shabbos_lunch',
+    name: 'Big Shabbos Lunch',
+    subtitle: 'Cholent, kugel, salads, mains, and crowd-friendly extras.',
+    category: 'hosting',
+    description: 'A bigger lunch menu for families, guests, or a crowd.',
+    meals: [
+      { name: 'Shabbos Lunch', label: 'Shabbos Lunch', notes: 'Crowd-friendly lunch' },
+    ],
+    menuItems: [
+      { meal: 'Shabbos Lunch', category: 'Dips', name: 'Chummus' },
+      { meal: 'Shabbos Lunch', category: 'Main', name: 'Classic Cholent' },
+      { meal: 'Shabbos Lunch', category: 'Main', name: 'Deli Roll' },
+      { meal: 'Shabbos Lunch', category: 'Main', name: 'Schnitzel Platter' },
+      { meal: 'Shabbos Lunch', category: 'Side', name: 'Potato Kugel' },
+      { meal: 'Shabbos Lunch', category: 'Side', name: 'Yerushalmi Kugel' },
+      { meal: 'Shabbos Lunch', category: 'Salad', name: 'Cucumber Dill Salad' },
+      { meal: 'Shabbos Lunch', category: 'Salad', name: 'Mango Cabbage Slaw' },
+      { meal: 'Shabbos Lunch', category: 'Dessert', name: 'Cookie Platter' },
+      { meal: 'Shabbos Lunch', category: 'Dessert', name: 'Fruit Platter' },
+    ],
+    tasks: [
+      { timingGroup: 'Early Week', name: 'Confirm lunch guest count' },
+      { timingGroup: 'Wednesday', name: 'Buy cholent ingredients and salads' },
+      { timingGroup: 'Thursday', name: 'Prepare kugels and salads' },
+      { timingGroup: 'Friday Morning', name: 'Assemble cholent' },
+      { timingGroup: 'Last Hour', name: 'Set cholent, hot plate, and serving setup' },
+    ],
+    groceryItems: [
+      { category: 'Meat/Chicken', name: 'Cholent meat' },
+      { category: 'Dry Goods', name: 'Beans and barley' },
+      { category: 'Produce', name: 'Potatoes' },
+      { category: 'Produce', name: 'Salad vegetables' },
+    ],
+  },
+  {
+    id: 'elegant_shabbos',
+    name: 'Elegant Shabbos',
+    subtitle: 'A nicer, more polished menu for special guests.',
+    category: 'hosting',
+    description: 'A more elevated menu for special company, baalei simcha, or a polished meal.',
+    meals: [
+      { name: 'Friday Night', label: 'Friday Night' },
+    ],
+    menuItems: [
+      { meal: 'Friday Night', category: 'Dips', name: 'Olive Tapenade' },
+      { meal: 'Friday Night', category: 'Fish/Appetizer', name: 'Sweet Chili Salmon Bites' },
+      { meal: 'Friday Night', category: 'Soup', name: 'Butternut Squash Soup' },
+      { meal: 'Friday Night', category: 'Main', name: 'Yom Tov Style Brisket' },
+      { meal: 'Friday Night', category: 'Main', name: 'Yerushalmi Spice Chicken' },
+      { meal: 'Friday Night', category: 'Side', name: 'Garlic Green Beans' },
+      { meal: 'Friday Night', category: 'Side', name: 'Rice Pilaf' },
+      { meal: 'Friday Night', category: 'Salad', name: 'Avocado Tomato Salad' },
+      { meal: 'Friday Night', category: 'Dessert', name: 'Chocolate Mousse Cups' },
+    ],
+    tasks: [
+      { timingGroup: 'Early Week', name: 'Choose serving dishes and table setting' },
+      { timingGroup: 'Wednesday', name: 'Shop for upgraded ingredients' },
+      { timingGroup: 'Thursday', name: 'Prepare soup, dessert, dips, and sides' },
+      { timingGroup: 'Friday Morning', name: 'Cook mains and set table' },
+      { timingGroup: 'Last Hour', name: 'Plate appetizers and finish warming food' },
+    ],
+    groceryItems: [
+      { category: 'Meat/Chicken', name: 'Brisket' },
+      { category: 'Meat/Chicken', name: 'Chicken' },
+      { category: 'Fish', name: 'Salmon' },
+      { category: 'Produce', name: 'Avocados' },
+      { category: 'Produce', name: 'Green beans' },
+    ],
+  },
+  {
+    id: 'family_yom_tov_style',
+    name: 'Family Yom Tov Style',
+    subtitle: 'A bigger, more festive meal with upgraded dishes.',
+    category: 'hosting',
+    description: 'A festive Shabbos or Yom Tov-style meal with fuller courses and richer mains.',
+    meals: [
+      { name: 'Friday Night', label: 'Friday Night / Yom Tov Style' },
+      { name: 'Shabbos Lunch', label: 'Shabbos Lunch' },
+    ],
+    menuItems: [
+      { meal: 'Friday Night', category: 'Fish/Appetizer', name: 'L\'kovod Shabbos Salmon' },
+      { meal: 'Friday Night', category: 'Soup', name: 'Chicken Soup with Kneidelach' },
+      { meal: 'Friday Night', category: 'Main', name: 'Brisket' },
+      { meal: 'Friday Night', category: 'Main', name: 'Apricot Chicken' },
+      { meal: 'Friday Night', category: 'Side', name: 'Potato Kugel' },
+      { meal: 'Friday Night', category: 'Side', name: 'Honey Carrot Tzimmes' },
+      { meal: 'Friday Night', category: 'Dessert', name: 'Apple Kugel Dessert' },
+      { meal: 'Shabbos Lunch', category: 'Main', name: 'Cholent' },
+      { meal: 'Shabbos Lunch', category: 'Salad', name: 'Sheva Brachos Salad Platter' },
+      { meal: 'Shabbos Lunch', category: 'Dessert', name: 'Fruit Platter' },
+    ],
+    tasks: [
+      { timingGroup: 'Early Week', name: 'Plan festive menu and guest count' },
+      { timingGroup: 'Wednesday', name: 'Shop for meat, chicken, fish, and produce' },
+      { timingGroup: 'Thursday', name: 'Make soup, kugels, tzimmes, and dessert' },
+      { timingGroup: 'Friday Morning', name: 'Cook mains and prepare salads' },
+      { timingGroup: 'Last Hour', name: 'Set festive table and final setup' },
+    ],
+    groceryItems: [
+      { category: 'Meat/Chicken', name: 'Brisket' },
+      { category: 'Meat/Chicken', name: 'Chicken' },
+      { category: 'Fish', name: 'Salmon' },
+      { category: 'Produce', name: 'Carrots' },
+      { category: 'Produce', name: 'Apples' },
+      { category: 'Drinks', name: 'Wine or grape juice' },
+    ],
+  },
+  // Simchas
+  {
+    id: 'shalom_zachar',
+    name: 'Shalom Zachar',
+    subtitle: 'Chickpeas, kugel, herring, drinks, and simple setup.',
+    category: 'simcha',
+    description: 'A simple shalom zachar setup for after the Friday night seudah.',
+    meals: [
+      { name: 'Friday Night', label: 'Shalom Zachar' },
+    ],
+    menuItems: [
+      { meal: 'Friday Night', category: 'Dips', name: 'Chickpeas' },
+      { meal: 'Friday Night', category: 'Fish/Appetizer', name: 'Herring Board' },
+      { meal: 'Friday Night', category: 'Side', name: 'Potato Kugel' },
+      { meal: 'Friday Night', category: 'Side', name: 'Yerushalmi Kugel' },
+      { meal: 'Friday Night', category: 'Salad', name: 'Crackers and Pickles' },
+      { meal: 'Friday Night', category: 'Dessert', name: 'Cookies and Rugelach' },
+    ],
+    tasks: [
+      { timingGroup: 'Early Week', name: 'Estimate number of people coming' },
+      { timingGroup: 'Wednesday', name: 'Buy chickpeas, kugel, herring, drinks, and snacks' },
+      { timingGroup: 'Thursday', name: 'Prepare or buy kugels and cookies' },
+      { timingGroup: 'Friday Morning', name: 'Set up extra chairs and serving area' },
+      { timingGroup: 'Last Hour', name: 'Put out non-refrigerated items and drinks setup' },
+    ],
+    groceryItems: [
+      { category: 'Dry Goods', name: 'Chickpeas' },
+      { category: 'Fish', name: 'Herring' },
+      { category: 'Bakery', name: 'Cookies or rugelach' },
+      { category: 'Drinks', name: 'Seltzer and soda' },
+      { category: 'Drinks', name: 'Grape juice' },
+      { category: 'Paper Goods', name: 'Small plates, cups, napkins' },
+    ],
+    hostingNotes: [
+      'Keep setup simple and easy to replenish.',
+      'Have garbage bags and extra cups accessible.',
+      'Think through where people will stand or sit.',
+    ],
+  },
+  {
+    id: 'small_kiddush',
+    name: 'Small Kiddush',
+    subtitle: 'A basic kiddush spread for shul or home.',
+    category: 'simcha',
+    description: 'A simple kiddush menu with herring, crackers, kugel, cake, drinks, and paper goods.',
+    meals: [
+      { name: 'Shabbos Lunch', label: 'Small Kiddush' },
+    ],
+    menuItems: [
+      { meal: 'Shabbos Lunch', category: 'Fish/Appetizer', name: 'Herring Board' },
+      { meal: 'Shabbos Lunch', category: 'Dips', name: 'Crackers' },
+      { meal: 'Shabbos Lunch', category: 'Side', name: 'Potato Kugel' },
+      { meal: 'Shabbos Lunch', category: 'Side', name: 'Mini Kugel Cups' },
+      { meal: 'Shabbos Lunch', category: 'Salad', name: 'Pickle and Olive Platter' },
+      { meal: 'Shabbos Lunch', category: 'Dessert', name: 'Cake and Cookies' },
+    ],
+    tasks: [
+      { timingGroup: 'Early Week', name: 'Confirm location and approximate crowd size' },
+      { timingGroup: 'Wednesday', name: 'Buy paper goods, drinks, and shelf-stable items' },
+      { timingGroup: 'Thursday', name: 'Prepare kugel and desserts' },
+      { timingGroup: 'Friday Morning', name: 'Pack serving utensils and setup supplies' },
+      { timingGroup: 'Last Hour', name: 'Place items by the door or in the car before Shabbos' },
+    ],
+    groceryItems: [
+      { category: 'Fish', name: 'Herring' },
+      { category: 'Dry Goods', name: 'Crackers' },
+      { category: 'Bakery', name: 'Cake or cookies' },
+      { category: 'Drinks', name: 'Soda and seltzer' },
+      { category: 'Paper Goods', name: 'Small plates, cups, forks, napkins' },
+    ],
+  },
+  {
+    id: 'sheva_brachos',
+    name: 'Sheva Brachos',
+    subtitle: 'A fuller simcha meal with salads, mains, dessert, and setup reminders.',
+    category: 'simcha',
+    description: 'A more complete simcha meal template with courses, setup, seating, and serving reminders.',
+    meals: [
+      { name: 'Friday Night', label: 'Sheva Brachos' },
+    ],
+    menuItems: [
+      { meal: 'Friday Night', category: 'Dips', name: 'Dips and Challah' },
+      { meal: 'Friday Night', category: 'Fish/Appetizer', name: 'Sweet Chili Salmon Bites' },
+      { meal: 'Friday Night', category: 'Soup', name: 'Butternut Squash Soup' },
+      { meal: 'Friday Night', category: 'Main', name: 'Brisket' },
+      { meal: 'Friday Night', category: 'Main', name: 'Chicken' },
+      { meal: 'Friday Night', category: 'Side', name: 'Potato Kugel' },
+      { meal: 'Friday Night', category: 'Side', name: 'Rice Pilaf' },
+      { meal: 'Friday Night', category: 'Salad', name: 'Sheva Brachos Salad Platter' },
+      { meal: 'Friday Night', category: 'Dessert', name: 'Dessert Cups' },
+    ],
+    tasks: [
+      { timingGroup: 'Early Week', name: 'Confirm guest count and seating' },
+      { timingGroup: 'Early Week', name: 'Confirm who is making sheva brachos' },
+      { timingGroup: 'Early Week', name: 'Plan table setup and serving flow' },
+      { timingGroup: 'Wednesday', name: 'Shop for food, drinks, decor, and paper goods' },
+      { timingGroup: 'Thursday', name: 'Prepare soup, sides, salads, and dessert' },
+      { timingGroup: 'Friday Morning', name: 'Cook mains and set tables' },
+      { timingGroup: 'Last Hour', name: 'Set drinks, serving pieces, bentchers, and final setup' },
+    ],
+    groceryItems: [
+      { category: 'Meat/Chicken', name: 'Brisket' },
+      { category: 'Meat/Chicken', name: 'Chicken' },
+      { category: 'Fish', name: 'Salmon' },
+      { category: 'Produce', name: 'Salad vegetables' },
+      { category: 'Drinks', name: 'Wine and grape juice' },
+      { category: 'Paper Goods', name: 'Plates, cups, napkins, cutlery' },
+      { category: 'Household', name: 'Tablecloths' },
+      { category: 'Other', name: 'Bentchers' },
+    ],
+    hostingNotes: [
+      'Add a seating plan for this template.',
+      'Confirm minyan/participants if needed.',
+      'Add a field for speakers or divrei Torah.',
+    ],
+  },
+  // Special
+  {
+    id: 'seudah_shlishis',
+    name: 'Seudah Shlishis',
+    subtitle: 'Tuna, egg salad, challah rolls, dips, and light sides.',
+    category: 'special',
+    description: 'A simple third meal setup with lighter foods and minimal prep.',
+    meals: [
+      { name: 'Seudah Shlishis', label: 'Seudah Shlishis' },
+    ],
+    menuItems: [
+      { meal: 'Seudah Shlishis', category: 'Challah', name: 'Challah Rolls' },
+      { meal: 'Seudah Shlishis', category: 'Main', name: 'Tuna Salad' },
+      { meal: 'Seudah Shlishis', category: 'Main', name: 'Egg Salad' },
+      { meal: 'Seudah Shlishis', category: 'Salad', name: 'Cucumber Salad' },
+      { meal: 'Seudah Shlishis', category: 'Dips', name: 'Chummus' },
+      { meal: 'Seudah Shlishis', category: 'Salad', name: 'Crackers and Pickles' },
+      { meal: 'Seudah Shlishis', category: 'Dessert', name: 'Fruit Platter' },
+    ],
+    tasks: [
+      { timingGroup: 'Thursday', name: 'Boil eggs' },
+      { timingGroup: 'Friday Morning', name: 'Prepare tuna and egg salad' },
+      { timingGroup: 'Last Hour', name: 'Set aside challah rolls and shelf-stable items' },
+    ],
+    groceryItems: [
+      { category: 'Bakery', name: 'Challah rolls' },
+      { category: 'Dry Goods', name: 'Tuna cans' },
+      { category: 'Refrigerated', name: 'Eggs' },
+      { category: 'Produce', name: 'Cucumbers' },
+      { category: 'Dry Goods', name: 'Crackers' },
+      { category: 'Produce', name: 'Fruit' },
+    ],
+  },
+]
+
 function genId() {
   return Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2)
 }
@@ -1289,47 +1839,96 @@ export function buildSamplePlan(): Plan {
   }
 }
 
-export function createNewPlan(shabbosDate: string, candleLightingTime: string, template?: string): Plan {
-  const templateItems = template ? (MENU_TEMPLATES[template] || []) : []
-  const menuItems: MenuItem[] = templateItems.map(item => ({
-    id: genId(),
-    name: item.name,
-    mealType: item.mealType,
-    ingredients: item.ingredients.map(ing => ({
+export function createNewPlan(shabbosDate: string, candleLightingTime: string, templateIds?: string[]): Plan {
+  const selectedTemplates = (templateIds ?? [])
+    .map(id => PLAN_TEMPLATES.find(t => t.id === id))
+    .filter((t): t is PlanTemplateItem => !!t)
+
+  // Merge meals — deduplicate by meal name
+  const seenMealTypes = new Set<string>()
+  const meals: Meal[] = []
+  for (const pt of selectedTemplates) {
+    for (const m of pt.meals) {
+      if (!seenMealTypes.has(m.name)) {
+        seenMealTypes.add(m.name)
+        meals.push({ id: genId(), type: m.name as MealType, adultCount: 2, kidCount: 0 })
+      }
+    }
+  }
+  if (!meals.length) {
+    meals.push(
+      { id: genId(), type: 'Friday Night', adultCount: 2, kidCount: 0 },
+      { id: genId(), type: 'Shabbos Lunch', adultCount: 2, kidCount: 0 }
+    )
+  }
+
+  // Merge menu items — tag with source template name if multiple templates
+  const multi = selectedTemplates.length > 1
+  const menuItems: MenuItem[] = selectedTemplates.flatMap(pt =>
+    pt.menuItems.map(item => ({
       id: genId(),
-      name: ing.name,
-      category: ing.category,
-      quantity: ing.quantity,
-      checked: false,
-    })),
-  }))
-  const groceryList: GroceryItem[] = templateItems.flatMap(item =>
-    item.ingredients.map(ing => ({
-      id: genId(),
-      name: ing.name,
-      category: ing.category,
-      quantity: ing.quantity,
-      checked: false,
-      fromMenuItem: item.name,
+      name: multi ? `${item.name}` : item.name,
+      mealType: (item.meal as MealType) || 'Friday Night',
+      ingredients: [],
     }))
   )
-  const tasks: Task[] = DEFAULT_TASKS.map(t => ({
-    id: genId(),
-    title: t.title,
-    timing: t.timing,
-    completed: false,
-    isDefault: t.isDefault,
-  }))
+
+  // Merge grocery items — deduplicate by name (case-insensitive)
+  const seenGrocery = new Set<string>()
+  const groceryList: GroceryItem[] = []
+  for (const pt of selectedTemplates) {
+    for (const item of pt.groceryItems) {
+      const key = item.name.toLowerCase()
+      if (!seenGrocery.has(key)) {
+        seenGrocery.add(key)
+        groceryList.push({
+          id: genId(),
+          name: item.name,
+          category: item.category,
+          quantity: item.quantity,
+          checked: false,
+        })
+      }
+    }
+  }
+
+  // Merge tasks — deduplicate by title
+  const seenTasks = new Set<string>()
+  const rawTasks = selectedTemplates.flatMap(pt => pt.tasks)
+  const tasks: Task[] = rawTasks.length > 0
+    ? rawTasks
+        .filter(t => {
+          const key = t.name.toLowerCase()
+          if (seenTasks.has(key)) return false
+          seenTasks.add(key)
+          return true
+        })
+        .map(t => ({
+          id: genId(),
+          title: t.name,
+          timing: t.timingGroup,
+          completed: false,
+          isDefault: false,
+        }))
+    : DEFAULT_TASKS.map(t => ({
+        id: genId(),
+        title: t.title,
+        timing: t.timing,
+        completed: false,
+        isDefault: t.isDefault,
+      }))
+
+  const templateName = selectedTemplates.length === 0
+    ? undefined
+    : selectedTemplates.map(t => t.name).join(' + ')
+
   return {
     id: genId(),
     shabbosDate,
     candleLightingTime,
     createdAt: new Date().toISOString(),
-    template,
-    meals: [
-      { id: genId(), type: 'Friday Night', adultCount: 2, kidCount: 0 },
-      { id: genId(), type: 'Shabbos Lunch', adultCount: 2, kidCount: 0 },
-    ],
+    template: templateName,
+    meals,
     guests: [],
     menuItems,
     groceryList,
