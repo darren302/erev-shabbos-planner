@@ -6,6 +6,7 @@ import { Flame, CheckSquare, ShoppingCart, ChevronRight, Plus } from 'lucide-rea
 import { useApp, useActivePlan } from '@/lib/store'
 import { format, parseISO, differenceInDays } from 'date-fns'
 import { Task, TaskTiming } from '@/lib/data'
+import ShabbosTimesCard from '@/components/ShabbosTimesCard'
 
 function CandleLightingCard({ candleTime, shabbosDate }: { candleTime: string; shabbosDate: string }) {
   const [countdown, setCountdown] = useState('')
@@ -116,7 +117,10 @@ export default function Dashboard() {
         </p>
       </div>
 
-      {/* Candle lighting */}
+      {/* Shabbos times + parsha */}
+      <ShabbosTimesCard />
+
+      {/* Plan candle lighting (plan-specific override) */}
       <CandleLightingCard candleTime={plan.candleLightingTime} shabbosDate={plan.shabbosDate} />
 
       {/* Stats row */}

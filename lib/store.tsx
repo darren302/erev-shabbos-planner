@@ -17,10 +17,13 @@ import {
   DEFAULT_TASKS,
 } from './data'
 import { guessCategory } from './categorize'
+import { UserLocation, ZmanimSettings, DEFAULT_ZMANIM_SETTINGS } from './zmanim/zmanimSettings'
 
 interface AppState {
   plans: Plan[]
   activePlanId: string | null
+  userLocation: UserLocation | null
+  zmanimSettings: ZmanimSettings
 }
 
 type Action =
@@ -39,6 +42,9 @@ type Action =
   | { type: 'ADD_GROCERY_ITEM'; planId: string; item: { name: string; category: GroceryCategory; quantity?: string } }
   | { type: 'ADD_TASK'; planId: string; task: { title: string; timing: TaskTiming } }
   | { type: 'UPDATE_MEAL_COUNTS'; planId: string; mealId: string; adultCount: number; kidCount: number }
+  | { type: 'SET_LOCATION'; location: UserLocation }
+  | { type: 'CLEAR_LOCATION' }
+  | { type: 'UPDATE_ZMANIM_SETTINGS'; settings: Partial<ZmanimSettings> }
 
 function genId() {
   return Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2)
@@ -49,13 +55,15 @@ const samplePlan = buildSamplePlan()
 const initialState: AppState = {
   plans: [samplePlan],
   activePlanId: samplePlan.id,
+  userLocation: null,
+  zmanimSettings: DEFAULT_ZMANIM_SETTINGS,
 }
 
 function reducer(state: AppState, action: Action): AppState {
   switch (action.type) {
     case 'CREATE_PLAN': {
       const plan = createNewPlan(action.shabbosDate, action.candleLightingTime, action.template)
-      return { plans: [plan, ...state.plans], activePlanId: plan.id }
+      return { ...state, plans: [plan, ...state.plans], activePlanId: plan.id }
     }
     case 'SET_ACTIVE_PLAN':
       return { ...state, activePlanId: action.id }
@@ -63,11 +71,11 @@ function reducer(state: AppState, action: Action): AppState {
       const src = state.plans.find(p => p.id === action.id)
       if (!src) return state
       const dup: Plan = { ...src, id: genId(), createdAt: new Date().toISOString() }
-      return { plans: [dup, ...state.plans], activePlanId: dup.id }
+      return { ...state, plans: [dup, ...state.plans], activePlanId: dup.id }
     }
     case 'DELETE_PLAN': {
       const plans = state.plans.filter(p => p.id !== action.id)
-      return { plans, activePlanId: plans[0]?.id || null }
+      return { ...state, plans, activePlanId: plans[0]?.id || null }
     }
     case 'UPDATE_PLAN':
       return { ...state, plans: state.plans.map(p => p.id === action.plan.id ? action.plan : p) }
@@ -204,6 +212,12 @@ function reducer(state: AppState, action: Action): AppState {
           }
         ),
       }
+    case 'SET_LOCATION':
+      return { ...state, userLocation: action.location }
+    case 'CLEAR_LOCATION':
+      return { ...state, userLocation: null }
+    case 'UPDATE_ZMANIM_SETTINGS':
+      return { ...state, zmanimSettings: { ...state.zmanimSettings, ...action.settings } }
     default:
       return state
   }
